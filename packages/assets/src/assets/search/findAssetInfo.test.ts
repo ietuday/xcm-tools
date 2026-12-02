@@ -3,8 +3,8 @@
 import type { TLocation } from '@paraspell/sdk-common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { DuplicateAssetError } from '../../errors'
-import type { TAssetInfo } from '../../types'
+import { DuplicateAssetError, InvalidCurrencyError } from '../../errors'
+import type { TAssetInfo, TCurrencyInput } from '../../types'
 import { getNativeAssetsImpl, getOtherAssetsImpl } from '../assets'
 import { Foreign, ForeignAbstract, Native } from '../assetSelectors'
 import { findAssetInfo } from './findAssetInfo'
@@ -99,6 +99,12 @@ describe('findAssetInfo', () => {
   beforeEach(() => {
     vi.mocked(getNativeAssetsImpl).mockReturnValue([])
     vi.mocked(getOtherAssetsImpl).mockReturnValue([])
+  })
+
+  it.each([null, undefined, 'DOT', 1984])('rejects malformed currency %s', currency => {
+    expect(() => findAssetInfo('Astar', currency as unknown as TCurrencyInput)).toThrow(
+      InvalidCurrencyError
+    )
   })
 
   it('finds asset by explicit id', () => {

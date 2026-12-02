@@ -55,6 +55,16 @@ describe('validateCurrency', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
+  it.each([null, undefined, 'DOT', 1984])('rejects malformed currency %s', currency => {
+    expect(() => validateCurrency(currency as unknown as TCurrencyInput)).toThrow(
+      InvalidCurrencyError
+    )
+  })
+
+  it('should accept a currency object', () => {
+    expect(() => validateCurrency({ symbol: 'DOT' })).not.toThrow()
+  })
+
   it('should throw InvalidCurrencyError when currencies is empty', () => {
     const currency = [] as TCurrencyInput
 

@@ -1,4 +1,5 @@
 import {
+  InvalidCurrencyError,
   normalizeLocation,
   type TAssetInfo,
   type TAssetWithFee,
@@ -34,7 +35,14 @@ vi.mock('@paraspell/sdk-common', { spy: true })
 vi.mock('../utils')
 vi.mock('../utils/chain')
 vi.mock('../chains/getChainInstance')
-vi.mock('@paraspell/assets')
+vi.mock('@paraspell/assets', async importOriginal => {
+  const actual = await importOriginal<typeof import('@paraspell/assets')>()
+
+  return {
+    ...actual,
+    normalizeLocation: vi.fn()
+  }
+})
 vi.mock('./utils')
 
 describe('send', () => {
@@ -66,6 +74,32 @@ describe('send', () => {
     vi.mocked(normalizeLocation).mockImplementation(location => location)
     vi.mocked(abstractDecimals).mockImplementation(amount => BigInt(amount))
   })
+
+  it.each([null, undefined, 'DOT', 1984])(
+    'rejects malformed currency %s before initializing the API',
+    async currency => {
+      const actualValidation =
+        await vi.importActual<typeof import('./utils/validationUtils')>('./utils/validationUtils')
+
+      vi.mocked(validateCurrency).mockImplementation(actualValidation.validateCurrency)
+
+      const options = {
+        api: apiMock,
+        from: 'Acala',
+        to: 'Astar',
+        currency,
+        recipient: 'some-address'
+      } as unknown as TSubstrateTransferOptions<unknown, unknown, unknown>
+
+      await expect(createTransfer(options)).rejects.toThrow(InvalidCurrencyError)
+
+      expect(Object.getOwnPropertyDescriptor(apiMock, 'init')?.value).not.toHaveBeenCalled()
+      expect(resolveAsset).not.toHaveBeenCalled()
+      expect(
+        Object.getOwnPropertyDescriptor(originChainMock, 'transfer')?.value
+      ).not.toHaveBeenCalled()
+    }
+  )
 
   it('should perform the send operation successfully', async () => {
     const options = {

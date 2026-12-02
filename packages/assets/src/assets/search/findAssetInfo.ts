@@ -1,5 +1,6 @@
 import type { TChain } from '@paraspell/sdk-common'
 
+import { InvalidCurrencyError } from '../../errors'
 import type { TAssetInfo, TCurrencyInput, TCustomCtx } from '../../types'
 import { getNativeAssetsImpl, getOtherAssetsImpl } from '../assets'
 import { findAssetInfoById } from './findAssetInfoById'
@@ -14,6 +15,10 @@ export const findAssetInfoImpl = <TCustomChain extends string = never>(
 ): TAssetInfo | null => {
   if (Array.isArray(currency)) {
     return null
+  }
+
+  if (currency === null || typeof currency !== 'object') {
+    throw new InvalidCurrencyError('Currency must be an object')
   }
 
   const otherAssets = getOtherAssetsImpl(chain, ctx)
